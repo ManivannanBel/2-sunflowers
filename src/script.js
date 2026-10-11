@@ -203,6 +203,103 @@ for (let i = 0; i < plantCount; i++) {
 scene.add(plants)
 
 /**
+ * Bunnies hopping around the terrain
+ *
+ * `BUNNY_COUNT` controls how many bunnies wander about - tweak this one
+ * number for more or fewer of them.
+ */
+const createBunny = () => {
+    const bunny = new THREE.Group()
+
+    const furMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff })
+    const innerEarMaterial = new THREE.MeshStandardMaterial({ color: 0xffb6c1 })
+    const bunnyEyeMaterial = new THREE.MeshStandardMaterial({ color: 0x2b2b2b })
+    const bunnyEyeHighlightMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff })
+    const bunnyNoseMaterial = new THREE.MeshStandardMaterial({ color: 0xff8fa3 })
+    const bunnyCheekMaterial = new THREE.MeshStandardMaterial({ color: 0xffc2cc })
+
+    // Round, chubby body
+    const body = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), furMaterial)
+    body.scale.set(1, 0.9, 1.1)
+    body.position.y = 0.15
+    body.castShadow = true
+    bunny.add(body)
+
+    // Oversized head for a chibi, extra-cute look
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.135, 12, 12), furMaterial)
+    head.position.set(0, 0.29, 0.17)
+    head.castShadow = true
+    bunny.add(head)
+
+    // Fluffy round tail
+    const tail = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), furMaterial)
+    tail.position.set(0, 0.17, -0.21)
+    bunny.add(tail)
+
+    // Little pink nose
+    const nose = new THREE.Mesh(new THREE.SphereGeometry(0.018, 8, 8), bunnyNoseMaterial)
+    nose.position.set(0, 0.275, 0.3)
+    bunny.add(nose)
+
+    for (const side of [-1, 1]) {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), furMaterial)
+        ear.scale.set(1, 2.6, 0.5)
+        ear.position.set(side * 0.05, 0.44, 0.15)
+        ear.rotation.z = side * 0.15
+        ear.castShadow = true
+        bunny.add(ear)
+
+        const innerEar = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 8), innerEarMaterial)
+        innerEar.scale.set(1, 2.3, 0.3)
+        innerEar.position.set(side * 0.05, 0.43, 0.17)
+        innerEar.rotation.z = side * 0.15
+        bunny.add(innerEar)
+
+        // Big sparkly eyes
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), bunnyEyeMaterial)
+        eye.position.set(side * 0.055, 0.3, 0.28)
+        bunny.add(eye)
+
+        const eyeHighlight = new THREE.Mesh(new THREE.SphereGeometry(0.008, 6, 6), bunnyEyeHighlightMaterial)
+        eyeHighlight.position.set(side * 0.06, 0.31, 0.3)
+        bunny.add(eyeHighlight)
+
+        // Rosy cheeks
+        const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.025, 8, 8), bunnyCheekMaterial)
+        cheek.scale.set(1, 0.6, 0.4)
+        cheek.position.set(side * 0.095, 0.26, 0.24)
+        bunny.add(cheek)
+    }
+
+    return bunny
+}
+
+const BUNNY_COUNT = 3
+const bunnyRoamRadius = 15 // stay comfortably within the camera's 20m max zoom
+const bunnyRoamInnerRadius = 4 // keep clear of the sunflowers themselves
+
+const pickBunnyRoamPoint = () => {
+    const angle = Math.random() * Math.PI * 2
+    const radius = THREE.MathUtils.lerp(bunnyRoamInnerRadius, bunnyRoamRadius, Math.sqrt(Math.random()))
+    return new THREE.Vector3(Math.cos(angle) * radius, 0, Math.sin(angle) * radius)
+}
+
+const bunnies = []
+for (let i = 0; i < BUNNY_COUNT; i++) {
+    const mesh = createBunny()
+    const startPoint = pickBunnyRoamPoint()
+    mesh.position.set(startPoint.x, getTerrainHeight(startPoint.x, startPoint.z), startPoint.z)
+    scene.add(mesh)
+
+    bunnies.push({
+        mesh,
+        target: pickBunnyRoamPoint(),
+        speed: THREE.MathUtils.lerp(1.2, 2.2, Math.random()),
+        hopOffset: Math.random() * Math.PI * 2
+    })
+}
+
+/**
  * Camera framing (defined early so the sun can be placed relative to it)
  */
 const flowerHeadHeight = 1.4
@@ -604,6 +701,32 @@ const tick = () => {
     petalMaterial.emissiveIntensity = glowAmount
     petalTipMaterial.emissiveIntensity = glowAmount
     centerMaterial.emissiveIntensity = glowAmount
+
+    // Hop the bunnies towards their current wander target, picking a new one
+    // once they arrive, and settle them onto the (noisy) terrain height
+    for (const bunny of bunnies) {
+        const toTarget = bunny.target.clone().sub(bunny.mesh.position)
+        toTarget.y = 0
+        const distanceToTarget = toTarget.length()
+
+        if (distanceToTarget < 0.3) {
+            bunny.target = pickBunnyRoamPoint()
+        } else {
+            toTarget.normalize()
+            bunny.mesh.position.x += toTarget.x * bunny.speed * deltaTime
+            bunny.mesh.position.z += toTarget.z * bunny.speed * deltaTime
+
+            const facingAngle = Math.atan2(toTarget.x, toTarget.z)
+            const twoPi = Math.PI * 2
+            let angleDiff = (facingAngle - bunny.mesh.rotation.y) % twoPi
+            if (angleDiff > Math.PI) angleDiff -= twoPi
+            if (angleDiff < -Math.PI) angleDiff += twoPi
+            bunny.mesh.rotation.y += angleDiff * Math.min(deltaTime * 6, 1)
+        }
+
+        const hop = Math.abs(Math.sin(elapsedTime * 8 + bunny.hopOffset)) * 0.06
+        bunny.mesh.position.y = getTerrainHeight(bunny.mesh.position.x, bunny.mesh.position.z) + hop
+    }
 
     // Blend lighting and colors between day and night presets
     ambientLight.intensity = THREE.MathUtils.lerp(dayColors.ambientIntensity, nightColors.ambientIntensity, progress)
