@@ -541,6 +541,85 @@ toggleButton.addEventListener('click', () => {
     toggleButton.textContent = dayNight.isNight ? '☀️ Switch to Day' : '🌙 Switch to Night'
 })
 
+/**
+ * Moments popup: a timeline of dated photos loaded from a JSON file
+ */
+const momentsButton = document.querySelector('.moments-button')
+const momentsOverlay = document.querySelector('.moments-overlay')
+const momentsClose = document.querySelector('.moments-close')
+const momentsTimeline = document.querySelector('.moments-timeline')
+
+let momentsLoaded = false
+
+const parseMomentDate = (dateString) => {
+    const [day, month, year] = dateString.split('/').map(Number)
+    return new Date(year, month - 1, day)
+}
+
+const renderMoments = (moments) => {
+    momentsTimeline.innerHTML = ''
+
+    if (!moments.length) {
+        momentsTimeline.innerHTML = '<p class="moments-empty">No moments yet.</p>'
+        return
+    }
+
+    const sortedMoments = [...moments].sort((a, b) => parseMomentDate(a.date) - parseMomentDate(b.date))
+
+    for (const moment of sortedMoments) {
+        const entry = document.createElement('div')
+        entry.className = 'moments-entry'
+
+        const date = document.createElement('div')
+        date.className = 'moments-date'
+        date.textContent = moment.date
+        entry.appendChild(date)
+
+        const images = document.createElement('div')
+        images.className = 'moments-images'
+        for (const url of moment.imageurls) {
+            const img = document.createElement('img')
+            img.src = url
+            img.alt = `Moment from ${moment.date}`
+            images.appendChild(img)
+        }
+        entry.appendChild(images)
+
+        momentsTimeline.appendChild(entry)
+    }
+}
+
+const loadMoments = async () => {
+    if (momentsLoaded) return
+    momentsLoaded = true
+
+    try {
+        const response = await fetch('/moments.json')
+        const moments = await response.json()
+        renderMoments(moments)
+    } catch (error) {
+        momentsTimeline.innerHTML = '<p class="moments-error">Could not load moments.</p>'
+    }
+}
+
+const openMoments = () => {
+    momentsOverlay.classList.add('is-open')
+    loadMoments()
+}
+
+const closeMoments = () => {
+    momentsOverlay.classList.remove('is-open')
+}
+
+momentsButton.addEventListener('click', openMoments)
+momentsClose.addEventListener('click', closeMoments)
+momentsOverlay.addEventListener('click', (event) => {
+    if (event.target === momentsOverlay) closeMoments()
+})
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeMoments()
+})
+
 // Rotates `object` purely around the vertical stem axis (Y) so it smoothly
 // eases towards yawing at `targetWorldPosition` (offset by `angleOffset`
 // radians, if given), without any pitch or roll tilt. Any existing X/Z
