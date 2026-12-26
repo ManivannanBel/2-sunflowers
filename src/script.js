@@ -548,6 +548,9 @@ const momentsButton = document.querySelector('.moments-button')
 const momentsOverlay = document.querySelector('.moments-overlay')
 const momentsClose = document.querySelector('.moments-close')
 const momentsTimeline = document.querySelector('.moments-timeline')
+const momentsPreviewOverlay = document.querySelector('.moments-preview-overlay')
+const momentsPreviewImage = document.querySelector('.moments-preview-image')
+const momentsPreviewClose = document.querySelector('.moments-preview-close')
 
 let momentsLoaded = false
 
@@ -581,6 +584,7 @@ const renderMoments = (moments) => {
             const img = document.createElement('img')
             img.src = url
             img.alt = `Moment from ${moment.date}`
+            img.addEventListener('click', () => openMomentsPreview(url))
             images.appendChild(img)
         }
         entry.appendChild(images)
@@ -611,13 +615,30 @@ const closeMoments = () => {
     momentsOverlay.classList.remove('is-open')
 }
 
+const openMomentsPreview = (url) => {
+    momentsPreviewImage.src = url
+    momentsPreviewOverlay.classList.add('is-open')
+}
+
+const closeMomentsPreview = () => {
+    momentsPreviewOverlay.classList.remove('is-open')
+    momentsPreviewImage.src = ''
+}
+
 momentsButton.addEventListener('click', openMoments)
 momentsClose.addEventListener('click', closeMoments)
 momentsOverlay.addEventListener('click', (event) => {
     if (event.target === momentsOverlay) closeMoments()
 })
+momentsPreviewClose.addEventListener('click', closeMomentsPreview)
+momentsPreviewOverlay.addEventListener('click', (event) => {
+    if (event.target === momentsPreviewOverlay) closeMomentsPreview()
+})
 window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeMoments()
+    if (event.key === 'Escape') {
+        closeMomentsPreview()
+        closeMoments()
+    }
 })
 
 // Rotates `object` purely around the vertical stem axis (Y) so it smoothly

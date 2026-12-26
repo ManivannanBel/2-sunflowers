@@ -149,11 +149,57 @@ body {
     object-fit: cover;
     border-radius: 8px;
     background: #eee;
+    cursor: pointer;
+    transition: transform 0.15s ease;
+}
+
+.moments-images img:hover {
+    transform: scale(1.05);
 }
 
 .moments-empty,
 .moments-error {
     font-size: 14px;
     color: #777;
+}
+
+.moments-preview-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.8);
+}
+
+.moments-preview-overlay.is-open {
+    display: flex;
+}
+
+.moments-preview-image {
+    max-width: 90vw;
+    max-height: 85vh;
+    border-radius: 8px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+}
+
+.moments-preview-close {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: #f1f1f1;
+    color: #2b2b2b;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.moments-preview-close:hover {
+    background: #e2e2e2;
 }
 
